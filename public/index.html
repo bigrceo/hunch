@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRAND — Will it close above?</title>
+<meta name="description" content="Yes/no markets on Hyperliquid prices. New BTC, ETH, HYPE and stock markets every hour and every day, staked in HYPE on Elysium, settled at the Hyperliquid mark.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#07090A">
+<meta property="og:title" content="Will BTC close above?"><meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/site.css"></head><body>
+<header class="top"><div class="shell bar"><a href="/" class="brand" aria-label="Home"></a><span class="crumb">ELYSIUM · HYPERLIQUID MARK</span>
+<nav aria-label="Main"><a href="#hourly" aria-current="page">HOURLY</a><a href="#daily">DAILY</a><a href="#record">RECORD</a><a href="#how">HOW</a></nav>
+<span class="social" data-social></span><button class="connect" id="connect">CONNECT</button></div></header>
+<main>
+<section class="hero"><div class="shell hero-in">
+<p class="eyebrow" id="heroEyebrow">HOURLY ROUND · CLOSES <span id="heroClose">--:--</span> UTC</p>
+<h1 id="heroQ"><span class="skel" style="width:12ch">&nbsp;</span></h1>
+<div class="meter" aria-label="Live odds"><div class="mrow"><span>YES <b id="heroYes">--</b></span><span id="heroCd" class="cd">--:--</span><span><b id="heroNo">--</b> NO</span></div><div class="mbar"><i id="heroBar"></i></div><p class="mnote" id="heroNote">Mark —</p></div>
+<div class="hero-cta"><button class="side yes" id="heroBtnYes">YES</button><button class="side no" id="heroBtnNo">NO</button></div>
+<p class="proof" id="proof">&nbsp;</p>
+</div></section>
+
+<section id="hourly" class="block"><div class="shell"><div class="head"><p class="eyebrow">01 / HOURLY</p><h2>Every hour, on the hour.</h2><p class="sub">A new round opens at :00 with the strike at the nearest round number to the mark. Stakes close 10 minutes before the bell.</p></div>
+<div class="book" id="bookHourly"><div class="skel row-skel"></div><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
+
+<section id="daily" class="block"><div class="shell"><div class="head"><p class="eyebrow">02 / DAILY</p><h2>Crypto ladders. Stocks that never close.</h2><p class="sub">Opens 00:00 UTC, settles 00:00 UTC. Three strikes on BTC, ETH and HYPE, one on each HIP-3 stock perp. Stakes close an hour before.</p></div>
+<div class="book" id="bookDaily"><div class="skel row-skel"></div><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
+
+<section id="positions" class="block" hidden><div class="shell"><div class="head"><p class="eyebrow">03 / YOUR TICKETS</p><h2>Your side of the book.</h2></div><div class="book" id="myBook"></div></div></section>
+
+<section id="record" class="block"><div class="shell"><div class="head"><p class="eyebrow">04 / SETTLEMENT RECORD</p><h2>Every round, settled in public.</h2><p class="sub" id="recStats">&nbsp;</p></div>
+<div class="filters" role="group" aria-label="Filter record"><button data-f="all" aria-pressed="true">ALL</button><button data-f="hourly">HOURLY</button><button data-f="daily">DAILY</button></div>
+<div class="book rec" id="recBook"><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
+
+<section id="how" class="block"><div class="shell"><div class="head"><p class="eyebrow">05 / HOW IT SETTLES</p><h2>No oracle committee. The mark.</h2></div>
+<ol class="steps">
+<li><b>Listed by the clock.</b><span>The keeper opens every round on schedule. The strike is the round number nearest the Hyperliquid mark at the open — no one picks it.</span></li>
+<li><b>Staked in HYPE.</b><span>Pick YES or NO with native HYPE on Elysium. Both sides share one pool per market, so the odds you see are the live crowd.</span></li>
+<li><b>Settled at the bell.</b><span>At close the keeper posts the Hyperliquid mark on-chain. YES wins only if the mark is strictly above the strike.</span></li>
+<li><b>Paid from the losing side.</b><span>Winners split the losing pool pro rata, minus 2%. One-sided markets refund everyone. Anything unsettled after 24h can be voided by anyone.</span></li>
+</ol>
+<dl class="facts"><div><dt>TICKER</dt><dd>$<span data-brand="ticker">HUNCH</span></dd></div><div><dt>NETWORK</dt><dd>ELYSIUM 99901</dd></div><div><dt>STAKE</dt><dd>HYPE</dd></div><div><dt>FEE</dt><dd>2% OF LOSING POOL</dd></div><div><dt>CONTRACT</dt><dd id="bookAddr">AT LAUNCH</dd></div></dl>
+</div></section>
+</main>
+<footer class="shell" data-site></footer>
+
+<dialog id="slip"><form method="dialog" class="slip">
+<p class="eyebrow" id="slipKind">TICKET</p><h3 id="slipQ"></h3>
+<div class="slip-side"><button type="button" data-side="yes">YES</button><button type="button" data-side="no">NO</button></div>
+<label>Stake (HYPE)<input id="slipAmt" type="number" min="0.01" step="0.01" value="1" inputmode="decimal"></label>
+<div class="presets"><button type="button" data-a="0.1">0.1</button><button type="button" data-a="1">1</button><button type="button" data-a="5">5</button><button type="button" data-a="25">25</button></div>
+<dl class="slip-est"><div><dt>Pays if right</dt><dd id="slipPay">—</dd></div><div><dt>HL fair odds</dt><dd id="slipFair">—</dd></div><div><dt>Stakes close</dt><dd id="slipLock">—</dd></div></dl>
+<p class="slip-msg" id="slipMsg"></p>
+<div class="slip-act"><button value="cancel" class="ghost">CLOSE</button><button type="button" id="slipGo" class="go">PLACE</button></div>
+</form></dialog>
+<script src="/brand.js"></script><script type="module" src="/app.js"></script>
+</body></html>

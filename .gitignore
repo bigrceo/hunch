@@ -1,0 +1,6 @@
+node_modules
+.env
+.wrangler
+contracts/out
+contracts/cache
+contracts/lib
