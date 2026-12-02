@@ -174,6 +174,8 @@ $("#slipAmt").oninput = slip;
 function slip() {
   if (!T) return;
   for (const b of document.querySelectorAll(".slip-side button")) b.classList.toggle("on", b.dataset.side === T.side);
+  const fr = S.rounds.find((r) => r.key === T.r.key), fm = fr?.markets.find((x) => x.asset === T.m.asset && x.strike == T.m.strike);
+  if (fm) { T.r = fr; T.m = fm; }
   const x = enrich(T.r, T.m), a = +$("#slipAmt").value || 0, yes = T.side === "yes";
   const p = x.pool || { yes: 0, no: 0 };
   const y = p.yes + (yes ? a : 0), n = p.no + (yes ? 0 : a);
@@ -182,8 +184,9 @@ function slip() {
   $("#slipFair").textContent = `${pct(yes ? x.fair : 1 - x.fair)} ${T.side.toUpperCase()}`;
   $("#slipLock").textContent = `${utc(T.r.lock)} UTC (${cd(T.r.lock - Date.now())})`;
   const ready = S.book && T.m.id !== undefined;
-  $("#slipGo").disabled = !ready || a < 0.01;
-  $("#slipGo").textContent = !ready ? "STAKING NOT OPEN YET" : user ? `PLACE ${T.side.toUpperCase()}` : "CONNECT & PLACE";
+  $("#slipGo").disabled = (user && !ready) || a < 0.01;
+  $("#slipGo").textContent = !user ? "CONNECT WALLET" : ready ? `PLACE ${T.side.toUpperCase()}` : "SYNCING MARKET…";
+  if (user && !ready && S.book) onchain().then(() => { paint(); slip(); }).catch(() => {});
 }
 async function lib() { return viem ||= await import("https://esm.sh/viem@2.21.54"); }
 async function connect() {
@@ -200,7 +203,8 @@ $("#connect").onclick = connect;
 $("#slipGo").onclick = async () => {
   const msg = $("#slipMsg");
   try {
-    const v = user ? await lib() : await connect(); if (!v) return;
+    if (!user) { await connect(); await onchain().catch(() => {}); slip(); return; }
+    const v = await lib(); if (!S.book || T.m.id === undefined) { slip(); return; }
     const w = v.createWalletClient({ chain: CHAIN, transport: v.custom(window.ethereum), account: user });
     const pub = v.createPublicClient({ chain: CHAIN, transport: v.http() });
     msg.textContent = "Confirm in your wallet…";
@@ -264,24 +268,18 @@ async function detail() {
 setInterval(detail, 10e3); setTimeout(detail, 1500);
 
 /* ---------- on-chain pools, read from the browser (the keeper lists from GitHub Actions) ---------- */
-const OC = new Map(); let ocScanned = 0;
+const LISTED = { type: "event", name: "Listed", inputs: [{ name: "id", type: "uint256", indexed: true }, { name: "asset", type: "bytes32" }, { name: "strike", type: "uint128" }, { name: "lockTime", type: "uint64" }, { name: "closeTime", type: "uint64" }] };
 const MK_ABI = [{ type: "function", name: "count", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "markets", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bytes32" }, { type: "uint128" }, { type: "uint64" }, { type: "uint64" }, { type: "uint128" }, { type: "uint128" }, { type: "uint128" }, { type: "uint8" }] }];
 async function onchain() {
-  const v = await lib(), pub = v.createPublicClient({ chain: CHAIN, transport: v.http() });
-  const n = Number(await pub.readContract({ address: S.book, abi: MK_ABI, functionName: "count" }));
-  const want = new Set();
-  for (const r of S.rounds) for (const m of r.markets) want.add(`${m.asset}|${BigInt(Math.round(m.strike * 1e8))}|${Math.round(r.close / 1e3)}`);
-  const from = Math.max(ocScanned, n - 60), ids = [];
-  for (let i = from; i < n; i++) ids.push(i);
-  for (const [, e] of OC) if (want.has(e.tag)) ids.push(e.id);
-  const rows = await Promise.all([...new Set(ids)].map(async (i) => [i, await pub.readContract({ address: S.book, abi: MK_ABI, functionName: "markets", args: [BigInt(i)] })]));
-  for (const [i, m] of rows) {
-    const tag = `${v.hexToString(m[0], { size: 32 }).replace(/\0+$/, "")}|${m[1]}|${m[3]}`;
-    OC.set(i, { id: i, tag });
-    S.pools[i] = { yes: Number(m[4]) / 1e18, no: Number(m[5]) / 1e18, state: m[7] };
-  }
-  ocScanned = n;
-  const byTag = new Map([...OC.values()].map((e) => [e.tag, e.id]));
-  for (const r of S.rounds) for (const m of r.markets) { const id = byTag.get(`${m.asset}|${BigInt(Math.round(m.strike * 1e8))}|${Math.round(r.close / 1e3)}`); if (id !== undefined) m.id = id; }
+  // One eth_getLogs for the Listed events + one batched JSON-RPC call for the pools (the public RPC rate-limits bursts).
+  const v = await lib(), pub = v.createPublicClient({ chain: CHAIN, transport: v.http(undefined, { batch: { batchSize: 64 }, retryCount: 3, retryDelay: 1500 }) });
+  const head = await pub.getBlockNumber();
+  const logs = await pub.getLogs({ address: S.book, event: LISTED, fromBlock: head > 60000n ? head - 60000n : 0n, toBlock: head });
+  const byTag = new Map();
+  for (const l of logs) byTag.set(`${v.hexToString(l.args.asset, { size: 32 }).replace(/\0+$/, "")}|${l.args.strike}|${l.args.closeTime}`, Number(l.args.id));
+  const ids = [];
+  for (const r of S.rounds) for (const m of r.markets) { const id = byTag.get(`${m.asset}|${BigInt(Math.round(m.strike * 1e8))}|${Math.round(r.close / 1e3)}`); if (id !== undefined) { m.id = id; ids.push(id); } }
+  const rows = await Promise.all(ids.map((i) => pub.readContract({ address: S.book, abi: MK_ABI, functionName: "markets", args: [BigInt(i)] })));
+  ids.forEach((i, k) => { const m = rows[k]; S.pools[i] = { yes: Number(m[4]) / 1e18, no: Number(m[5]) / 1e18, state: m[7] }; });
 }
