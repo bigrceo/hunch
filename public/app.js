@@ -72,7 +72,7 @@ function renderRecord() {
   const n = rows.length, yes = rows.filter((x) => x.m.outcome === "YES").length;
   $("#recStats").innerHTML = `${n} markets settled · ${pct(n ? yes / n : 0)} closed YES · keeper-posted marks since launch, earlier rounds rebuilt from Hyperliquid candles.`;
   $("#recBook").innerHTML = `<div class="bh"><span>CLOSE (UTC)</span><span>MARKET</span><span>STRIKE</span><span>OPEN</span><span>SETTLE</span><span>RESULT</span><span>SOURCE</span></div>` +
-    rows.slice(0, shown).map(({ r, m }) => `<div class="br"><span>${day(r.close)} ${utc(r.close)} <span class="src">${r.kind === "hourly" ? "1H" : "1D"}</span></span><span class="asset" style="font-size:15px">${LABEL(m.asset)}</span><span>${fmtPx(m.strike)}</span><span>${fmtPx(m.open)}</span><span>${m.settlePx ? fmtPx(m.settlePx) : "—"}</span><span class="out ${m.outcome}">${m.outcome}</span><span class="src">${r.tx ? `<a href="https://elysiumscan.xyz/tx/${r.tx}" target="_blank" rel="noopener">on-chain ↗</a>` : r.src === "mark" ? "HL mark, keeper" : r.src === "1m" ? "HL 1m, keeper" : "HL candle"}</span></div>`).join("") +
+    rows.slice(0, shown).map(({ r, m }) => `<div class="br"><span>${day(r.close)} ${utc(r.close)} <span class="src">${r.kind === "hourly" ? "1H" : "1D"}</span></span><span class="asset" style="font-size:15px">${LABEL(m.asset)}</span><span>${fmtPx(m.strike)}</span><span>${fmtPx(m.open)}</span><span>${m.settlePx ? fmtPx(m.settlePx) : "—"}</span><span class="out ${m.outcome}">${m.outcome}</span><span class="src">${r.tx ? `<a href="https://elysium.kinetiq.xyz/tx/${r.tx}" target="_blank" rel="noopener">on-chain ↗</a>` : r.src === "mark" ? "HL mark, keeper" : r.src === "1m" ? "HL 1m, keeper" : "HL candle"}</span></div>`).join("") +
     (n > shown ? `<button class="more" id="more">SHOW ${Math.min(30, n - shown)} MORE</button>` : "");
   const mb = $("#more"); if (mb) mb.onclick = () => { shown += 30; renderRecord(); };
 }
@@ -95,7 +95,7 @@ async function load() {
     const r = await fetch("/api/state"); const d = await r.json();
     if (d.error) throw 0;
     S = d;
-    if (S.book) { const u = "https://elysiumscan.xyz/address/" + S.book, t = S.book.slice(0, 8) + "…" + S.book.slice(-6);
+    if (S.book) { const u = "https://elysium.kinetiq.xyz/address/" + S.book, t = S.book.slice(0, 8) + "…" + S.book.slice(-6);
       $("#bookAddr").innerHTML = `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`; $("#trustBook").innerHTML = ` · <a href="${u}" target="_blank" rel="noopener">Verified contract ↗</a>`; }
     if (window.BRAND.ca) $("#trustCa").innerHTML = ` · CA <a href="https://dexscreener.com/elysium/${window.BRAND.ca}" target="_blank" rel="noopener">${window.BRAND.ca.slice(0, 6)}…${window.BRAND.ca.slice(-4)} ↗</a>`;
     $("#mcount").textContent = S.rounds.reduce((a, r) => a + r.markets.length, 0);
@@ -204,7 +204,7 @@ $("#slipGo").onclick = async () => {
     const hash = await w.writeContract({ address: S.book, abi: ABI, functionName: "stake", args: [BigInt(T.m.id), T.side === "yes"], value: v.parseEther(String(+$("#slipAmt").value)) });
     msg.textContent = "Sent, waiting for Elysium…";
     await pub.waitForTransactionReceipt({ hash });
-    msg.innerHTML = `Placed. <a href="https://elysiumscan.xyz/tx/${hash}" target="_blank" rel="noopener">View tx ↗</a>`;
+    msg.innerHTML = `Placed. <a href="https://elysium.kinetiq.xyz/tx/${hash}" target="_blank" rel="noopener">View tx ↗</a>`;
     setTimeout(() => { load(); tickets(); }, 1500);
   } catch (e) { msg.textContent = (e.shortMessage || e.message || "Failed").slice(0, 140); }
 };

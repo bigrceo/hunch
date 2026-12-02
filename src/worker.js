@@ -40,8 +40,8 @@ function chain(env) {
   if (!env.BOOK || !env.KEEPER_KEY) return null;
   const account = privateKeyToAccount(env.KEEPER_KEY);
   return {
-    pub: createPublicClient({ chain: elysium, transport: http() }),
-    wal: createWalletClient({ chain: elysium, transport: http(), account }),
+    pub: createPublicClient({ chain: elysium, transport: http(env.RPC_URL || undefined, { retryCount: 4, retryDelay: 2500 }) }),
+    wal: createWalletClient({ chain: elysium, transport: http(env.RPC_URL || undefined, { retryCount: 4, retryDelay: 2500 }), account }),
     book: env.BOOK,
   };
 }
@@ -58,7 +58,7 @@ async function openRound(env, kind, now, mk, c) {
   }
   if (c && r.lock > now + 60e3) {
     const first = Number(await c.pub.readContract({ address: c.book, abi: ABI, functionName: "count" }));
-    const hash = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "listMany",
+    const hash = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "listMany", gas: 1_500_000n, gasPrice: 1_000_000_000n,
       args: [stringToHex(r.key, { size: 32 }), markets.map((m) => stringToHex(m.asset, { size: 32 })), markets.map((m) => E8(m.strike)), BigInt(r.lock / 1e3), BigInt(r.close / 1e3)] });
     markets.forEach((m, i) => (m.id = first + i));
     r.listTx = hash;
@@ -81,7 +81,7 @@ async function settleRound(env, key, now, mk, c) {
     if (m.id !== undefined && m.settlePx) { ids.push(BigInt(m.id)); pxs.push(E8(m.settlePx)); }
   }
   r.src = live ? "mark" : "1m";
-  if (c && ids.length) r.settleTx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "settleMany", args: [ids, pxs] });
+  if (c && ids.length) r.settleTx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "settleMany", gas: 1_500_000n, gasPrice: 1_000_000_000n, args: [ids, pxs] });
   r.settled = true; r.settledAt = now;
   await env.KV.put("round:" + key, JSON.stringify(r));
   const hist = await kvGet(env, "hist", []);
@@ -135,7 +135,7 @@ async function flash(env, now, mk, c, log) {
       if (m.id !== undefined && m.settlePx) { ids.push(BigInt(m.id)); pxs.push(E8(m.settlePx)); }
     }
     cur.src = live ? "mark" : "1m";
-    if (c && ids.length) { try { cur.tx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "settleMany", args: [ids, pxs] }); } catch (e) { log.push("flash settle err " + e.message); } }
+    if (c && ids.length) { try { cur.tx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "settleMany", gas: 1_500_000n, gasPrice: 1_000_000_000n, args: [ids, pxs] }); } catch (e) { log.push("flash settle err " + e.message); } }
     f.done = [cur, ...f.done].slice(0, 30); f.cur = null; changed = true; log.push("flash settled " + cur.key);
   }
   const r = roundOf("flash", now);
@@ -143,7 +143,7 @@ async function flash(env, now, mk, c, log) {
     const markets = assetsFor("flash").filter((a) => mk[a]).map((asset) => ({ asset, strike: strikesFor("flash", asset, mk[asset].mark)[0], open: mk[asset].mark }));
     if (c) {
       const first = Number(await c.pub.readContract({ address: c.book, abi: ABI, functionName: "count" }));
-      r.listTx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "listMany",
+      r.listTx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "listMany", gas: 1_500_000n, gasPrice: 1_000_000_000n,
         args: [stringToHex(r.key, { size: 32 }), markets.map((m) => stringToHex(m.asset, { size: 32 })), markets.map((m) => E8(m.strike)), BigInt(r.lock / 1e3), BigInt(r.close / 1e3)] });
       markets.forEach((m, i) => (m.id = first + i));
     }
