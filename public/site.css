@@ -257,3 +257,11 @@ footer[data-site]{grid-template-columns:1fr}}
 .md-btns{display:flex;gap:8px}.md-btns .side{height:48px;border-radius:12px}
 .md-lock{font-size:13px;color:var(--signal);margin:14px 0 6px}.md-fine{font-size:13px;color:var(--muted);margin:0}
 @media(max-width:900px){.md-grid{grid-template-columns:1fr}.md-panel{position:static}.rules{grid-template-columns:1fr;gap:24px}.board-cd{margin-left:0;width:100%}}
+.mc-ic img{width:26px;height:26px;border-radius:50%;object-fit:contain}.mc-ic.big img{width:36px;height:36px}.mc-ic{background:var(--card2)}
+.trust span a{color:var(--soft);border-bottom:1px solid var(--line2);padding-bottom:2px}
+/* brand ambiance: COREHUD-style animated dot field, recoloured HUNCH lime */
+.motion-surface{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.9}
+.nav{z-index:20}main,footer[data-site]{position:relative;z-index:1}
+.mcard,.book,.md-panel,.filters{background:rgba(19,19,24,.82);backdrop-filter:blur(2px)}
+.mcard:hover{border-color:rgba(198,255,61,.45)}
+.intro h1 em{font-style:normal;color:var(--signal)}

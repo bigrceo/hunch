@@ -96,8 +96,8 @@ async function load() {
     if (d.error) throw 0;
     S = d;
     if (S.book) { const u = "https://elysium.kinetiq.xyz/address/" + S.book, t = S.book.slice(0, 8) + "…" + S.book.slice(-6);
-      $("#bookAddr").innerHTML = `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`; $("#trustBook").innerHTML = ` · <a href="${u}" target="_blank" rel="noopener">Verified contract ↗</a>`; }
-    if (window.BRAND.ca) $("#trustCa").innerHTML = ` · CA <a href="https://dexscreener.com/elysium/${window.BRAND.ca}" target="_blank" rel="noopener">${window.BRAND.ca.slice(0, 6)}…${window.BRAND.ca.slice(-4)} ↗</a>`;
+      $("#bookAddr").innerHTML = `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`; $("#trustBook").innerHTML = `<a href="${u}" target="_blank" rel="noopener">Verified contract ↗</a>`; }
+    if (window.BRAND.ca) $("#trustCa").innerHTML = `<a href="https://dexscreener.com/elysium/${window.BRAND.ca}" target="_blank" rel="noopener">${window.BRAND.ca.slice(0, 6)}…${window.BRAND.ca.slice(-4)} ↗</a>`;
     $("#mcount").textContent = S.rounds.reduce((a, r) => a + r.markets.length, 0);
     paint();
     if (S.book) onchain().then(paint).catch(() => {});
@@ -113,7 +113,8 @@ function paint() {
   hero(); proof(); board(); detail();
 }
 /* ---------- home board: one row per market, live mark sparkline against the strike ---------- */
-let boardKind = "flash"; const SPARK = {};
+let boardKind = "all";
+const ICON = (a) => `<img src="/coins/${a.replace(":", "-")}.svg" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${LABEL(a).slice(0, 4)}'))">`; const SPARK = {};
 async function spark(asset, kind) {
   const k = asset + kind, now = Date.now(), c = SPARK[k];
   if (c && now - c.at < 60e3) return c.pts;
@@ -133,19 +134,20 @@ function sparkSvg(pts, strike, mark) {
 }
 async function board() {
   const box = document.getElementById("boardList"); if (!box || !S) return;
-  const r = S.rounds.find((x) => x.kind === boardKind);
-  if (!r) { box.innerHTML = `<p class="empty">This round opens on the next tick of the keeper.</p>`; return; }
-  const rows = r.markets.map((m) => enrich(r, m));
-  const sp = await Promise.all(rows.map((x) => spark(x.asset, boardKind)));
-  box.innerHTML = rows.map((x, i) => { const href = `/market?k=${encodeURIComponent(r.key)}&a=${encodeURIComponent(x.asset)}&s=${x.strike}`;
-    return `<article class="mcard"><a class="mc-top" href="${href}"><span class="mc-ic">${LABEL(x.asset).slice(0, 4)}</span><h3>Will ${LABEL(x.asset)} close above ${fmtPx(x.strike)} at ${utc(r.close)} UTC?</h3>
+  const order = { flash: 0, hourly: 1, daily: 2 };
+  const rs = S.rounds.filter((x) => boardKind === "all" || x.kind === boardKind).sort((a, b) => order[a.kind] - order[b.kind]);
+  if (!rs.length) { box.innerHTML = `<p class="empty">This round opens on the next tick of the keeper.</p>`; return; }
+  const rows = rs.flatMap((r) => r.markets.map((m) => enrich(r, m)));
+  const sp = await Promise.all(rows.map((x) => spark(x.asset, x.r.kind)));
+  box.innerHTML = rows.map((x, i) => { const r = x.r; const href = `/market?k=${encodeURIComponent(r.key)}&a=${encodeURIComponent(x.asset)}&s=${x.strike}`;
+    return `<article class="mcard"><a class="mc-top" href="${href}"><span class="mc-ic">${ICON(x.asset)}</span><h3>Will ${LABEL(x.asset)} close above ${fmtPx(x.strike)} at ${utc(r.close)} UTC?</h3>
 <span class="mc-p"><b>${pct(x.yesP)}</b><small>chance</small></span></a>
 <a class="mc-spark" href="${href}">${sparkSvg(sp[i], x.strike, x.lv.mark)}</a>
 ${x.locked ? `<div class="mc-act"><span class="locked">Stakes closed · settles ${utc(r.close)}</span></div>` : `<div class="mc-act"><button class="y" data-k="${r.key}" data-a="${x.asset}" data-s="${x.strike}" data-side="yes">Yes</button><button class="n" data-k="${r.key}" data-a="${x.asset}" data-s="${x.strike}" data-side="no">No</button></div>`}
 <div class="mc-foot"><span>${x.pool ? hype(x.tot) + " pool" : "HL mark " + (x.lv.mark ? fmtPx(x.lv.mark) : "—")}</span><span>${r.kind === "flash" ? "5 min" : r.kind === "hourly" ? "Hourly" : "Daily"}</span></div></article>`; }).join("");
 }
 for (const b of document.querySelectorAll("[data-b]")) b.onclick = () => { for (const o of document.querySelectorAll("[data-b]")) o.setAttribute("aria-pressed", o === b); boardKind = b.dataset.b; board(); };
-setInterval(() => { const r = S?.rounds.find((x) => x.kind === boardKind); const el = document.getElementById("boardCd"); if (el && r) el.textContent = (Date.now() < r.lock ? "Stakes close in " + cd(r.lock - Date.now()) : "Settles at " + utc(r.close) + " UTC"); }, 1000);
+setInterval(() => { const r = S?.rounds.find((x) => x.kind === (boardKind === "all" ? "flash" : boardKind)); const el = document.getElementById("boardCd"); if (el && r) el.textContent = (Date.now() < r.lock ? (r.kind === "flash" ? "Next 5-min bell in " + cd(r.close - Date.now()) : "Stakes close in " + cd(r.lock - Date.now())) : "Settles at " + utc(r.close) + " UTC"); }, 1000);
 load(); loadHist();
 setInterval(load, 10e3); setInterval(loadHist, 60e3);
 setInterval(() => { if (!S) return; hero(); const g = document.querySelectorAll(".group span:last-child"); S.rounds.forEach((r, i) => { if (left0(r)) load(); const left = r.lock - Date.now(); if (g[i]) g[i].textContent = left > 0 ? "STAKES CLOSE IN " + cd(left) : "LOCKED · SETTLING AT " + utc(r.close); }); }, 1000);
@@ -243,7 +245,7 @@ async function detail() {
   const m = r.markets.find((x) => x.asset === QP.get("a") && x.strike == QP.get("s")) || r.markets[0];
   const x = enrich(r, m), pts = await spark(m.asset, r.kind);
   document.title = `Will ${LABEL(m.asset)} close above ${fmtPx(m.strike)}? — HUNCH`;
-  $("#mdIc").textContent = LABEL(m.asset).slice(0, 4);
+  $("#mdIc").innerHTML = ICON(m.asset);
   $("#mdQ").textContent = `Will ${LABEL(m.asset)} close above ${fmtPx(m.strike)} at ${utc(r.close)} UTC?`;
   $("#mdMeta").textContent = `${r.kind === "flash" ? "5-minute" : r.kind === "hourly" ? "Hourly" : "Daily"} round · ${x.pool ? hype(x.tot) + " pool" : "no stakes yet"} · ${m.asset.startsWith("xyz:") ? "HIP-3 stock perp" : "HyperCore perp"}`;
   $("#mdP").textContent = pct(x.yesP); $("#mdPsrc").textContent = x.crowd !== null ? "chance, from the pool" : "chance, fair odds from HL realised vol";

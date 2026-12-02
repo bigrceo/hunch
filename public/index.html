@@ -12,14 +12,14 @@
 <button class="burger" aria-label="Menu" aria-expanded="false" onclick="const n=this.closest('.nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))"><span></span><span></span></button></div></header>
 <main>
 <section class="intro wrap">
-<h1>Prediction markets on Hyperliquid prices.</h1>
+<h1>Prediction markets on <em>Hyperliquid</em> prices.</h1>
 <p class="lead">Will BTC close above the next round number? Stake HYPE on yes or no. A new market every five minutes, every hour and every day, settled at the Hyperliquid mark on Elysium.</p>
 <p class="trust"><a href="/markets">All markets</a><a href="/markets#record">Settlement record</a><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">Source on GitHub</a><span id="trustBook"></span><span id="trustCa"></span></p>
 </section>
 
 <section class="wrap board-sec" aria-labelledby="boardTitle">
 <div class="board-head"><h2 id="boardTitle">Open now</h2>
-<div class="filters" role="group" aria-label="Round"><button data-b="flash" aria-pressed="true">5 min</button><button data-b="hourly">Hourly</button><button data-b="daily">Daily</button></div>
+<div class="filters" role="group" aria-label="Round"><button data-b="all" aria-pressed="true">All</button><button data-b="flash" aria-pressed="false">5 min</button><button data-b="hourly" aria-pressed="false">Hourly</button><button data-b="daily" aria-pressed="false">Daily</button></div>
 <span class="board-cd" id="boardCd"></span></div>
 <div class="board" id="boardList"><div class="skel row-skel"></div><div class="skel row-skel"></div></div>
 <p class="board-last" id="proof">&nbsp;</p>
@@ -42,5 +42,5 @@
 <div class="slip-act"><button value="cancel" class="ghost">CLOSE</button><button type="button" id="slipGo" class="go">PLACE</button></div>
 </form></dialog>
 <script src="/brand.js"></script><script type="module" src="/app.js"></script>
-<script src="/reveal.js"></script>
+<script src="/surface-motion.js"></script><script src="/reveal.js"></script>
 </body></html>
