@@ -1,10 +1,12 @@
 // Shared by the worker (keeper) and the browser. Pure functions, no I/O.
 export const HOURLY = ["BTC", "ETH", "HYPE"];
+export const FLASH = ["BTC", "HYPE"];
+export const MIN5 = 5 * 60e3;
 export const DAILY_CORE = ["BTC", "ETH", "HYPE"];
 export const DAILY_STOCKS = ["xyz:NVDA", "xyz:TSLA", "xyz:AAPL", "xyz:META", "xyz:SP500", "xyz:GOLD"];
 export const LABEL = (a) => a.replace("xyz:", "");
 export const HOUR = 3600e3, DAY = 86400e3;
-export const LOCK = { hourly: 10 * 60e3, daily: 60 * 60e3 };
+export const LOCK = { flash: 60e3, hourly: 10 * 60e3, daily: 60 * 60e3 };
 
 // A round number near `target` from the 1-2-2.5-5 ladder.
 export function niceStep(target) {
@@ -18,17 +20,18 @@ export const roundTo = (p, s) => +(Math.round(p / s) * s).toPrecision(12);
 // Hourly: one strike at the nearest round number (~0.2% grid) -> a real coin flip.
 // Daily: crypto gets 3 strikes (below / at / above on a ~1% grid), stocks one.
 export function strikesFor(kind, asset, mark) {
+  if (kind === "flash") return [roundTo(mark, niceStep(mark * 0.0003))];
   if (kind === "hourly") return [roundTo(mark, niceStep(mark * 0.002))];
   const s = niceStep(mark * 0.01), mid = roundTo(mark, s);
   return asset.startsWith("xyz:") ? [mid] : [roundTo(mid - 2 * s, s), mid, roundTo(mid + 2 * s, s)];
 }
 
 export function roundOf(kind, t = Date.now()) {
-  const len = kind === "hourly" ? HOUR : DAY;
+  const len = kind === "flash" ? MIN5 : kind === "hourly" ? HOUR : DAY;
   const start = Math.floor(t / len) * len;
   return { kind, start, close: start + len, lock: start + len - LOCK[kind], key: `${kind}:${start}` };
 }
-export const assetsFor = (kind) => (kind === "hourly" ? HOURLY : [...DAILY_CORE, ...DAILY_STOCKS]);
+export const assetsFor = (kind) => (kind === "flash" ? FLASH : kind === "hourly" ? HOURLY : [...DAILY_CORE, ...DAILY_STOCKS]);
 
 // Fair probability the mark closes above K: driftless lognormal with annualised vol.
 const erf = (x) => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);

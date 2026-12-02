@@ -49,7 +49,8 @@ function renderBook(id, r) {
 }
 
 function hero() {
-  const r = S.rounds.find((x) => x.kind === "hourly"); if (!r) return;
+  const r = S.rounds.find((x) => x.kind === "flash") || S.rounds.find((x) => x.kind === "hourly"); if (!r) return;
+  $("#heroEyebrow").firstChild.textContent = (r.kind === "flash" ? "5-MINUTE ROUND" : "HOURLY ROUND") + " · CLOSES ";
   const all = r.markets.map((m) => enrich(r, m));
   const x = all[heroIdx % all.length];
   $("#heroQ").innerHTML = `Will ${LABEL(x.asset)} close above <em>${fmtPx(x.strike)}</em>?`;
@@ -57,6 +58,8 @@ function hero() {
   $("#heroYes").textContent = pct(x.yesP); $("#heroNo").textContent = pct(1 - x.yesP);
   $("#heroBar").style.width = x.yesP * 100 + "%";
   $("#heroCd").textContent = cd(r.close - Date.now());
+  const last = (S.flashDone || [])[0];
+  if (last) $("#proof").innerHTML = "Last bell " + utc(last.close) + " UTC · " + last.markets.map((m) => `${LABEL(m.asset)} ${fmtPx(m.settlePx)} vs ${fmtPx(m.strike)} <b class="${m.outcome === "YES" ? "up" : "down"}">${m.outcome}</b>`).join(" · ");
   $("#heroNote").textContent = `${LABEL(x.asset)} mark ${x.lv.mark ? fmtPx(x.lv.mark) : "—"} · ${x.crowd !== null ? "crowd odds from the on-chain pool" : "fair odds from Hyperliquid realised vol"} · stakes close ${utc(r.lock)} UTC`;
   for (const [b, s] of [["#heroBtnYes", "yes"], ["#heroBtnNo", "no"]]) Object.assign($(b).dataset, { k: r.key, a: x.asset, s: x.strike, side: s });
   $("#heroBtnYes").disabled = $("#heroBtnNo").disabled = x.locked;
@@ -73,7 +76,7 @@ function renderRecord() {
   const mb = $("#more"); if (mb) mb.onclick = () => { shown += 30; renderRecord(); };
 }
 
-function proof() {
+function proof() { if ((S.flashDone || []).length) return;
   const n = S.rounds.reduce((a, r) => a + r.markets.length, 0);
   const hrs = HIST.filter((r) => r.kind === "hourly").length;
   $("#proof").innerHTML = `<b>${n}</b> markets open now · <b>${hrs}</b> hourly rounds on the record · marks live from Hyperliquid`;
@@ -91,15 +94,18 @@ async function load() {
 async function loadHist() { try { HIST = await (await fetch("/api/history")).json(); renderRecord(); if (S) proof(); } catch { setTimeout(loadHist, 5000); } }
 function paint() {
   if (!S) return;
+  renderBook("#bookFlash", S.rounds.find((r) => r.kind === "flash"));
+  $("#flashBells").innerHTML = (S.flashDone || []).map((b) => `<div class="br"><span>${utc(b.close)} UTC</span>${b.markets.map((m) => `<span><b class="asset" style="font-size:14px">${LABEL(m.asset)}</b> ${fmtPx(m.settlePx)} vs ${fmtPx(m.strike)}</span><span class="out ${m.outcome}">${m.outcome}</span>`).join("")}</div>`).join("") || `<div class="group"><span>First bell in a few minutes.</span></div>`;
   renderBook("#bookHourly", S.rounds.find((r) => r.kind === "hourly"));
   renderBook("#bookDaily", S.rounds.find((r) => r.kind === "daily"));
   hero(); proof();
 }
 load(); loadHist();
 setInterval(load, 10e3); setInterval(loadHist, 60e3);
-setInterval(() => { if (!S) return; hero(); const g = document.querySelectorAll(".group span:last-child"); S.rounds.forEach((r, i) => { const left = r.lock - Date.now(); if (g[i]) g[i].textContent = left > 0 ? "STAKES CLOSE IN " + cd(left) : "LOCKED · SETTLING AT " + utc(r.close); }); }, 1000);
+setInterval(() => { if (!S) return; hero(); const g = document.querySelectorAll(".group span:last-child"); S.rounds.forEach((r, i) => { if (left0(r)) load(); const left = r.lock - Date.now(); if (g[i]) g[i].textContent = left > 0 ? "STAKES CLOSE IN " + cd(left) : "LOCKED · SETTLING AT " + utc(r.close); }); }, 1000);
 setInterval(() => { heroIdx++; if (S) hero(); }, 7000);
 
+const seen = new Set(); function left0(r) { if (Date.now() >= r.close && !seen.has(r.key)) { seen.add(r.key); return true; } return false; }
 for (const b of document.querySelectorAll(".filters button")) b.onclick = () => { for (const o of document.querySelectorAll(".filters button")) o.setAttribute("aria-pressed", o === b); filter = b.dataset.f; shown = 30; renderRecord(); };
 
 /* ---------- ticket ---------- */

@@ -121,6 +121,37 @@ async function vols(env, now) {
   await env.KV.put("vols", JSON.stringify({ at: now, v }));
 }
 
+// 5-minute flash rounds: one KV key (current round + last 30 bells), one write per bell.
+async function flash(env, now, mk, c, log) {
+  const f = await kvGet(env, "flash", { cur: null, done: [] });
+  let changed = false;
+  const cur = f.cur;
+  if (cur && now >= cur.close) {
+    const live = now - cur.close < 2 * 60e3;
+    const ids = [], pxs = [];
+    for (const m of cur.markets) {
+      m.settlePx = live ? mk[m.asset]?.mark : await pxAt(m.asset, cur.close);
+      m.outcome = m.settlePx > m.strike ? "YES" : "NO";
+      if (m.id !== undefined && m.settlePx) { ids.push(BigInt(m.id)); pxs.push(E8(m.settlePx)); }
+    }
+    cur.src = live ? "mark" : "1m";
+    if (c && ids.length) { try { cur.tx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "settleMany", args: [ids, pxs] }); } catch (e) { log.push("flash settle err " + e.message); } }
+    f.done = [cur, ...f.done].slice(0, 30); f.cur = null; changed = true; log.push("flash settled " + cur.key);
+  }
+  const r = roundOf("flash", now);
+  if (!f.cur && r.lock > now + 15e3 && !f.done.some((x) => x.key === r.key)) {
+    const markets = assetsFor("flash").filter((a) => mk[a]).map((asset) => ({ asset, strike: strikesFor("flash", asset, mk[asset].mark)[0], open: mk[asset].mark }));
+    if (c) {
+      const first = Number(await c.pub.readContract({ address: c.book, abi: ABI, functionName: "count" }));
+      r.listTx = await c.wal.writeContract({ address: c.book, abi: ABI, functionName: "listMany",
+        args: [stringToHex(r.key, { size: 32 }), markets.map((m) => stringToHex(m.asset, { size: 32 })), markets.map((m) => E8(m.strike)), BigInt(r.lock / 1e3), BigInt(r.close / 1e3)] });
+      markets.forEach((m, i) => (m.id = first + i));
+    }
+    f.cur = { ...r, markets }; changed = true; log.push("flash opened " + r.key);
+  }
+  if (changed) await env.KV.put("flash", JSON.stringify(f));
+}
+
 export async function keeper(env, now = Date.now()) {
   const log = [];
   const mk = await marks();
@@ -128,6 +159,7 @@ export async function keeper(env, now = Date.now()) {
   if (!(await env.KV.get("hist"))) { await backfill(env, now); log.push("backfill"); }
   const v = await kvGet(env, "vols", null);
   if (!v || now - v.at > HOUR) { await vols(env, now); log.push("vols"); }
+  try { await flash(env, now, mk, c, log); } catch (e) { log.push("flash err " + e.message); }
   for (const kind of ["hourly", "daily"]) {
     const len = kind === "hourly" ? HOUR : DAY, r = roundOf(kind, now);
     const prev = `${kind}:${r.start - len}`;
@@ -152,12 +184,13 @@ async function pools(env, rounds) {
 async function state(env) {
   const now = Date.now();
   const [mk, v, h, d] = await Promise.all([marks(), kvGet(env, "vols", { v: {} }), kvGet(env, "round:" + roundOf("hourly", now).key, null), kvGet(env, "round:" + roundOf("daily", now).key, null)]);
-  const rounds = [h, d].filter(Boolean);
+  const f = await kvGet(env, "flash", { cur: null, done: [] });
+  const rounds = [f.cur, h, d].filter(Boolean);
   let pl = {};
   try { pl = await pools(env, rounds); } catch (e) {}
   const live = {};
   for (const a of ALL) if (mk[a]) live[a] = { ...mk[a], vol: v.v[a] ?? null };
-  return { now, book: env.BOOK || null, live, rounds, pools: pl };
+  return { now, book: env.BOOK || null, live, rounds, pools: pl, flashDone: f.done.slice(0, 12) };
 }
 
 // No cron slot left on the account: the keeper runs on traffic + an external 1-min ping, at most once per 30s per colo.
