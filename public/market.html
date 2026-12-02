@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRAND — Market</title>
+<meta name="description" content="20 Hyperliquid markets, a bell every 5 minutes. Yes or no on BTC, HYPE, ETH and HL stock perps, staked in HYPE on Elysium, settled on-chain at the HL mark. Open source, non-custodial.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#07090A">
+<meta property="og:title" content="HUNCH — 20 Hyperliquid markets, a bell every 5 minutes"><meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/site.css"></head><body>
+<header class="nav"><div class="nav-in"><a href="/" class="brand" aria-label="Home"></a>
+<nav aria-label="Main"><a href="/markets" aria-current="page">Markets</a><a href="/markets#record">Record</a><a href="/#how">How it settles</a><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">GitHub</a></nav>
+<span class="social" data-social></span><a class="btn sm" href="/markets">Open markets <i aria-hidden="true">→</i></a>
+<button class="burger" aria-label="Menu" aria-expanded="false" onclick="const n=this.closest('.nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))"><span></span><span></span></button></div></header>
+<main class="md wrap" id="mdRoot">
+<a class="back" href="/">← All markets</a>
+<div class="md-grid">
+<section class="md-main">
+<div class="md-head"><span class="mc-ic big" id="mdIc"></span><div><h1 id="mdQ"><span class="skel" style="width:18ch">&nbsp;</span></h1><p class="md-meta" id="mdMeta"></p></div></div>
+<div class="md-prob"><b id="mdP">—</b><span id="mdPsrc">chance</span></div>
+<div class="md-chart"><div class="md-mark"><span>HL mark</span><b id="mdMark">—</b><span id="mdDist"></span></div><div id="mdChart" class="chart"></div><span class="md-strike" id="mdStrikeLbl"></span></div>
+<h2 class="md-h2">Rules</h2>
+<p class="md-rules">Resolves YES if the Hyperliquid mark price is strictly above the strike at the close time, as posted on Elysium by the keeper. Resolves NO otherwise. Winners split the losing pool pro rata minus 2%. If only one side has stakes, everyone is refunded. If the market is not settled within 24 hours of the close, anyone can void it and every stake is refunded.</p>
+<h2 class="md-h2">Recent settlements</h2>
+<div class="md-past" id="mdPast"></div>
+</section>
+<aside class="md-panel" id="mdPanel">
+<div class="tabs2"><span>Buy</span></div>
+<div class="md-btns"><button class="side yes" id="mdYes" data-side="yes">Yes</button><button class="side no" id="mdNo" data-side="no">No</button></div>
+<p class="md-lock" id="mdLock"></p>
+<p class="md-fine">Stake native HYPE on Elysium. You claim your winnings from the markets page after the bell.</p>
+</aside>
+</div>
+</main>
+<footer data-site></footer>
+<dialog id="slip"><form method="dialog" class="slip">
+<h3 id="slipQ"></h3>
+<div class="slip-side"><button type="button" data-side="yes">YES</button><button type="button" data-side="no">NO</button></div>
+<label>Stake (HYPE)<input id="slipAmt" type="number" min="0.01" step="0.01" value="1" inputmode="decimal"></label>
+<div class="presets"><button type="button" data-a="0.1">0.1</button><button type="button" data-a="1">1</button><button type="button" data-a="5">5</button><button type="button" data-a="25">25</button></div>
+<dl class="slip-est"><div><dt>Pays if right</dt><dd id="slipPay">—</dd></div><div><dt>HL fair odds</dt><dd id="slipFair">—</dd></div><div><dt>Stakes close</dt><dd id="slipLock">—</dd></div></dl>
+<p class="slip-msg" id="slipMsg"></p>
+<div class="slip-act"><button value="cancel" class="ghost">CLOSE</button><button type="button" id="slipGo" class="go">PLACE</button></div>
+</form></dialog>
+<script src="/brand.js"></script><script type="module" src="/app.js"></script>
+<script src="/reveal.js"></script>
+</body></html>

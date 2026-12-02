@@ -109,8 +109,42 @@ function paint() {
   $("#flashBells").innerHTML = (S.flashDone || []).map((b) => `<div class="br"><span>${utc(b.close)} UTC</span>${b.markets.map((m) => `<span><b class="asset" style="font-size:14px">${LABEL(m.asset)}</b> ${fmtPx(m.settlePx)} vs ${fmtPx(m.strike)}</span><span class="out ${m.outcome}">${m.outcome}</span>`).join("")}</div>`).join("") || `<div class="group"><span>First bell in a few minutes.</span></div>`;
   renderBook("#bookHourly", S.rounds.find((r) => r.kind === "hourly"));
   renderBook("#bookDaily", S.rounds.find((r) => r.kind === "daily"));
-  hero(); proof();
+  hero(); proof(); board(); detail();
 }
+/* ---------- home board: one row per market, live mark sparkline against the strike ---------- */
+let boardKind = "flash"; const SPARK = {};
+async function spark(asset, kind) {
+  const k = asset + kind, now = Date.now(), c = SPARK[k];
+  if (c && now - c.at < 60e3) return c.pts;
+  const iv = kind === "daily" ? "15m" : kind === "hourly" ? "1m" : "1m", span = kind === "daily" ? 864e5 : kind === "hourly" ? 36e5 : 30 * 60e3;
+  try {
+    const r = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin: asset, interval: iv, startTime: now - span, endTime: now } }) });
+    const pts = (await r.json()).map((x) => +x.c); SPARK[k] = { at: now, pts }; return pts;
+  } catch { return c?.pts || []; }
+}
+function sparkSvg(pts, strike, mark) {
+  if (mark) pts = [...pts, mark];
+  if (pts.length < 2) return "";
+  const lo = Math.min(...pts, strike), hi = Math.max(...pts, strike), W = 220, H = 52, y = (v) => H - 4 - ((v - lo) / (hi - lo || 1)) * (H - 8);
+  const d = pts.map((v, i) => `${i ? "L" : "M"}${(i / (pts.length - 1) * W).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const up = pts[pts.length - 1] > strike;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(strike)}" y2="${y(strike)}" class="sk-strike"/><path d="${d}" class="sk-line ${up ? "up" : "down"}"/></svg>`;
+}
+async function board() {
+  const box = document.getElementById("boardList"); if (!box || !S) return;
+  const r = S.rounds.find((x) => x.kind === boardKind);
+  if (!r) { box.innerHTML = `<p class="empty">This round opens on the next tick of the keeper.</p>`; return; }
+  const rows = r.markets.map((m) => enrich(r, m));
+  const sp = await Promise.all(rows.map((x) => spark(x.asset, boardKind)));
+  box.innerHTML = rows.map((x, i) => { const href = `/market?k=${encodeURIComponent(r.key)}&a=${encodeURIComponent(x.asset)}&s=${x.strike}`;
+    return `<article class="mcard"><a class="mc-top" href="${href}"><span class="mc-ic">${LABEL(x.asset).slice(0, 4)}</span><h3>Will ${LABEL(x.asset)} close above ${fmtPx(x.strike)} at ${utc(r.close)} UTC?</h3>
+<span class="mc-p"><b>${pct(x.yesP)}</b><small>chance</small></span></a>
+<a class="mc-spark" href="${href}">${sparkSvg(sp[i], x.strike, x.lv.mark)}</a>
+${x.locked ? `<div class="mc-act"><span class="locked">Stakes closed · settles ${utc(r.close)}</span></div>` : `<div class="mc-act"><button class="y" data-k="${r.key}" data-a="${x.asset}" data-s="${x.strike}" data-side="yes">Yes</button><button class="n" data-k="${r.key}" data-a="${x.asset}" data-s="${x.strike}" data-side="no">No</button></div>`}
+<div class="mc-foot"><span>${x.pool ? hype(x.tot) + " pool" : "HL mark " + (x.lv.mark ? fmtPx(x.lv.mark) : "—")}</span><span>${r.kind === "flash" ? "5 min" : r.kind === "hourly" ? "Hourly" : "Daily"}</span></div></article>`; }).join("");
+}
+for (const b of document.querySelectorAll("[data-b]")) b.onclick = () => { for (const o of document.querySelectorAll("[data-b]")) o.setAttribute("aria-pressed", o === b); boardKind = b.dataset.b; board(); };
+setInterval(() => { const r = S?.rounds.find((x) => x.kind === boardKind); const el = document.getElementById("boardCd"); if (el && r) el.textContent = (Date.now() < r.lock ? "Stakes close in " + cd(r.lock - Date.now()) : "Settles at " + utc(r.close) + " UTC"); }, 1000);
 load(); loadHist();
 setInterval(load, 10e3); setInterval(loadHist, 60e3);
 setInterval(() => { if (!S) return; hero(); const g = document.querySelectorAll(".group span:last-child"); S.rounds.forEach((r, i) => { if (left0(r)) load(); const left = r.lock - Date.now(); if (g[i]) g[i].textContent = left > 0 ? "STAKES CLOSE IN " + cd(left) : "LOCKED · SETTLING AT " + utc(r.close); }); }, 1000);
@@ -198,3 +232,30 @@ async function tickets() {
     catch (e) { c.textContent = (e.shortMessage || "Failed").slice(0, 80); }
   };
 }
+
+/* ---------- market detail page (/market?k=&a=&s=) ---------- */
+const QP = new URLSearchParams(location.search);
+async function detail() {
+  const root = document.getElementById("mdRoot"); if (!root || !S) return;
+  const r = S.rounds.find((x) => x.key === QP.get("k")) || S.rounds.find((x) => x.kind === "flash");
+  if (!r) return;
+  const m = r.markets.find((x) => x.asset === QP.get("a") && x.strike == QP.get("s")) || r.markets[0];
+  const x = enrich(r, m), pts = await spark(m.asset, r.kind);
+  document.title = `Will ${LABEL(m.asset)} close above ${fmtPx(m.strike)}? — HUNCH`;
+  $("#mdIc").textContent = LABEL(m.asset).slice(0, 4);
+  $("#mdQ").textContent = `Will ${LABEL(m.asset)} close above ${fmtPx(m.strike)} at ${utc(r.close)} UTC?`;
+  $("#mdMeta").textContent = `${r.kind === "flash" ? "5-minute" : r.kind === "hourly" ? "Hourly" : "Daily"} round · ${x.pool ? hype(x.tot) + " pool" : "no stakes yet"} · ${m.asset.startsWith("xyz:") ? "HIP-3 stock perp" : "HyperCore perp"}`;
+  $("#mdP").textContent = pct(x.yesP); $("#mdPsrc").textContent = x.crowd !== null ? "chance, from the pool" : "chance, fair odds from HL realised vol";
+  $("#mdMark").textContent = x.lv.mark ? fmtPx(x.lv.mark) : "—";
+  $("#mdDist").innerHTML = x.lv.mark ? `<span class="${x.lv.mark > m.strike ? "up" : "down"}">${((x.lv.mark / m.strike - 1) * 100).toFixed(2)}%</span> vs strike` : "";
+  $("#mdChart").innerHTML = sparkSvg(pts, m.strike, x.lv.mark).replace('viewBox="0 0 220 52"', 'viewBox="0 0 220 52" class="big"');
+  $("#mdStrikeLbl").textContent = "Strike " + fmtPx(m.strike);
+  for (const b of document.querySelectorAll("#mdPanel [data-side]")) Object.assign(b.dataset, { k: r.key, a: m.asset, s: m.strike });
+  $("#mdYes").textContent = "Yes " + pct(x.yesP); $("#mdNo").textContent = "No " + pct(1 - x.yesP);
+  $("#mdYes").disabled = $("#mdNo").disabled = x.locked;
+  $("#mdLock").textContent = x.locked ? "Stakes closed, settles at " + utc(r.close) + " UTC" : "Stakes close in " + cd(r.lock - Date.now());
+  const past = [];
+  for (const h of [...(S.flashDone || []), ...HIST]) for (const mm of h.markets) if (mm.asset === m.asset && past.length < 8) past.push({ h, mm });
+  $("#mdPast").innerHTML = past.map(({ h, mm }) => `<div><span>${utc(h.close)} UTC</span><span>above ${fmtPx(mm.strike)}</span><span>${fmtPx(mm.settlePx)}</span><b class="out ${mm.outcome}">${mm.outcome}</b></div>`).join("") || "<p>No settled round yet.</p>";
+}
+setInterval(detail, 10e3); setTimeout(detail, 1500);
