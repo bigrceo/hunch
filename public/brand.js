@@ -4,7 +4,7 @@ window.BRAND={
   ticker:'HUNCH',
   tagline:'Yes/no markets on Hyperliquid prices, settled at the mark.',
   accent:'#C6FF3D',
-  x:'https://x.com/hunch_ely',
+  x:'https://x.com/hunchhl',
   github:'https://github.com/bigrceo/hunch',
   ca:'0x154cce601f02519cd213bd01ee6c6454a6838ad7', /* set by scripts/set-ca.sh */
   chain:'elysium'
