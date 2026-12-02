@@ -6,7 +6,7 @@ window.BRAND={
   accent:'#C6FF3D',
   x:'https://x.com/hunch_ely',
   github:'https://github.com/bigrceo/hunch',
-  ca:'', /* set by scripts/set-ca.sh */
+  ca:'0x154cce601f02519cd213bd01ee6c6454a6838ad7', /* set by scripts/set-ca.sh */
   chain:'elysium'
 };
 /* mark: a line crossing a strike — above or below, nothing else */
