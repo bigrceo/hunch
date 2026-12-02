@@ -1,54 +1,69 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BRAND — Will it close above?</title>
+<title>BRAND — Yes or no on Hyperliquid prices</title>
 <meta name="description" content="20 Hyperliquid markets, a bell every 5 minutes. Yes or no on BTC, HYPE, ETH and HL stock perps, staked in HYPE on Elysium, settled on-chain at the HL mark. Open source, non-custodial.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg"><meta name="theme-color" content="#07090A">
 <meta property="og:title" content="HUNCH — 20 Hyperliquid markets, a bell every 5 minutes"><meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/site.css"></head><body>
-<header class="top"><div class="shell bar"><a href="/" class="brand" aria-label="Home"></a><span class="crumb">ELYSIUM · HYPERLIQUID MARK</span>
-<nav aria-label="Main"><a href="#flash" aria-current="page">5 MIN</a><a href="#hourly">HOURLY</a><a href="#daily">DAILY</a><a href="#record">RECORD</a><a href="#how">HOW</a><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">GITHUB</a></nav>
-<span class="social" data-social></span><button class="connect" id="connect">CONNECT</button></div></header>
+<header class="nav"><div class="nav-in"><a href="/" class="brand" aria-label="Home"></a>
+<nav aria-label="Main"><a href="/markets">Markets</a><a href="/markets#record">Record</a><a href="/#how">How it settles</a><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">GitHub</a></nav>
+<span class="social" data-social></span><a class="btn sm" href="/markets">Open markets <i aria-hidden="true">→</i></a>
+<button class="burger" aria-label="Menu" aria-expanded="false" onclick="const n=this.closest('.nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))"><span></span><span></span></button></div></header>
 <main>
-<section class="hero"><div class="shell hero-in">
-<p class="eyebrow" id="heroEyebrow">HOURLY ROUND · CLOSES <span id="heroClose">--:--</span> UTC</p>
-<h1 id="heroQ"><span class="skel" style="width:12ch">&nbsp;</span></h1>
-<div class="meter" aria-label="Live odds"><div class="mrow"><span>YES <b id="heroYes">--</b></span><span id="heroCd" class="cd">--:--</span><span><b id="heroNo">--</b> NO</span></div><div class="mbar"><i id="heroBar"></i></div><p class="mnote" id="heroNote">Mark —</p></div>
-<div class="hero-cta"><button class="side yes" id="heroBtnYes">YES</button><button class="side no" id="heroBtnNo">NO</button></div>
+<section class="hero"><div class="glow" aria-hidden="true"></div><div class="wrap">
+<h1 class="rv">Yes or no on<br>Hyperliquid prices.</h1>
+<p class="lead rv">A new market every five minutes on BTC and HYPE, every hour and every day on ETH and HL stock perps. Stake HYPE on a side, the keeper settles at the Hyperliquid mark.</p>
+<div class="rv"><a class="btn" href="/markets">Open markets <i aria-hidden="true">→</i></a></div>
+<div class="tags rv"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>A bell every 5 minutes</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Open source</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Non-custodial</span></div>
+<div class="live card rv" aria-label="Live 5-minute round">
+<div class="live-top"><span id="heroEyebrow">Next bell at <span id="heroClose">--:--</span> UTC</span><span id="heroCd" class="cd">--:--</span></div>
+<h2 id="heroQ" class="q-big"><span class="skel" style="width:14ch">&nbsp;</span></h2>
+<div class="mrow"><span>YES <b id="heroYes">--</b></span><span><b id="heroNo">--</b> NO</span></div><div class="mbar"><i id="heroBar"></i></div>
+<p class="mnote" id="heroNote">Mark —</p>
+<div class="hero-cta"><button class="side yes" id="heroBtnYes">Take YES</button><button class="side no" id="heroBtnNo">Take NO</button></div>
 <p class="proof" id="proof">&nbsp;</p>
-<p class="trust" id="trust"><span id="mcount">20</span> Hyperliquid markets live · settled at the HL mark on Elysium · <a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">GitHub ↗</a><span id="trustBook"></span><span id="trustCa"></span></p>
+</div></div></section>
+
+<section class="stats wrap rv"><div class="card stat-row">
+<div><b id="stMarkets">—</b><span>Hyperliquid markets open</span></div>
+<div><b id="stBells">—</b><span>markets settled on the record</span></div>
+<div><b id="stNext">—</b><span>next 5-minute bell</span></div>
+<div><b class="sm" id="stLast">—</b><span>last 5-minute bell</span></div>
 </div></section>
 
-<section id="flash" class="block"><div class="shell"><div class="head"><p class="eyebrow">00 / FLASH · 5 MIN</p><h2>A bell every five minutes.</h2><p class="sub">BTC and HYPE, strike at the nearest round number to the mark. Stakes close a minute before the bell, settlement lands on screen right after.</p></div>
-<div class="book" id="bookFlash"><div class="skel row-skel"></div></div>
-<p class="eyebrow" style="margin:22px 0 10px">LAST BELLS</p><div class="book rec bells" id="flashBells"></div></div></section>
+<section class="sec wrap" id="why"><h2 class="h2 rv">Three things, done properly.</h2><p class="sub rv">No leverage, no funding, no liquidation. A question with a deadline and a price everyone can check.</p>
+<div class="stack">
+<article class="card feat rv"><div class="feat-txt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><h3>A bell every five minutes.</h3><p>BTC and HYPE, strike at the nearest round number to the HL mark when the round opens. Stakes close a minute before the bell.</p><a class="link" href="/markets#flash">See the 5-minute book →</a></div>
+<div class="feat-ui"><p class="ui-label">Last bells</p><div class="book bells mini" id="flashBells"><div class="skel row-skel"></div></div></div></article>
+<article class="card feat rv"><div class="feat-txt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg></span><h3>Settled at the HL mark.</h3><p>At the bell the keeper reads the Hyperliquid mark and posts it on Elysium. YES wins only if the mark is strictly above the strike. Every round goes on the public record.</p><a class="link" href="/markets#record">Open the record →</a></div>
+<div class="feat-ui"><p class="ui-label">This hour</p><div class="book mini" id="bookHourly"><div class="skel row-skel"></div></div></div></article>
+<article class="card feat rv"><div class="feat-txt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h3>Your HYPE, your claim.</h3><p>Stakes sit in the HunchBook contract, not with us. Winners split the losing pool minus 2%, one-sided markets refund everyone, and anything unsettled after 24 hours can be voided by anyone.</p><a class="link" href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">Read the contract on GitHub →</a></div>
+<div class="feat-ui"><dl class="facts"><div><dt>TICKER</dt><dd>$<span data-brand="ticker">HUNCH</span></dd></div><div><dt>NETWORK</dt><dd>ELYSIUM 99901</dd></div><div><dt>STAKE</dt><dd>HYPE</dd></div><div><dt>FEE</dt><dd>2% OF LOSING POOL</dd></div><div><dt>CUSTODY</dt><dd>NON-CUSTODIAL · YOU CLAIM</dd></div><div><dt>CODE</dt><dd><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">OPEN SOURCE ↗</a></dd></div><div><dt>CONTRACT</dt><dd id="bookAddr">NOT DEPLOYED YET</dd></div></dl></div></article>
+</div></section>
 
-<section id="hourly" class="block"><div class="shell"><div class="head"><p class="eyebrow">01 / HOURLY</p><h2>Every hour, on the hour.</h2><p class="sub">A new round opens at :00 with the strike at the nearest round number to the mark. Stakes close 10 minutes before the bell.</p></div>
-<div class="book" id="bookHourly"><div class="skel row-skel"></div><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
-
-<section id="daily" class="block"><div class="shell"><div class="head"><p class="eyebrow">02 / DAILY</p><h2>Crypto ladders. Stocks that never close.</h2><p class="sub">Opens 00:00 UTC, settles 00:00 UTC. Three strikes on BTC, ETH and HYPE, one on each HIP-3 stock perp. Stakes close an hour before.</p></div>
-<div class="book" id="bookDaily"><div class="skel row-skel"></div><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
-
-<section id="positions" class="block" hidden><div class="shell"><div class="head"><p class="eyebrow">03 / YOUR TICKETS</p><h2>Your side of the book.</h2></div><div class="book" id="myBook"></div></div></section>
-
-<section id="record" class="block"><div class="shell"><div class="head"><p class="eyebrow">04 / SETTLEMENT RECORD</p><h2>Every round, settled in public.</h2><p class="sub" id="recStats">&nbsp;</p></div>
-<div class="filters" role="group" aria-label="Filter record"><button data-f="all" aria-pressed="true">ALL</button><button data-f="hourly">HOURLY</button><button data-f="daily">DAILY</button></div>
-<div class="book rec" id="recBook"><div class="skel row-skel"></div><div class="skel row-skel"></div></div></div></section>
-
-<section id="how" class="block"><div class="shell"><div class="head"><p class="eyebrow">05 / HOW IT SETTLES</p><h2>Settled on-chain at the HL mark.</h2></div>
+<section class="sec wrap" id="how"><h2 class="h2 rv">From open to payout in four steps.</h2>
 <ol class="steps">
-<li><b>Listed by the clock.</b><span>The keeper opens every round on schedule. The strike is the round number nearest the Hyperliquid mark at the open — no one picks it.</span></li>
-<li><b>Staked in HYPE.</b><span>Pick YES or NO with native HYPE on Elysium. Both sides share one pool per market, so the odds you see are the live crowd.</span></li>
-<li><b>Settled at the bell.</b><span>At close the keeper posts the Hyperliquid mark on-chain. YES wins only if the mark is strictly above the strike.</span></li>
-<li><b>Paid from the losing side.</b><span>Winners split the losing pool pro rata, minus 2%. One-sided markets refund everyone. Anything unsettled after 24h can be voided by anyone.</span></li>
-</ol>
-<dl class="facts"><div><dt>TICKER</dt><dd>$<span data-brand="ticker">HUNCH</span></dd></div><div><dt>NETWORK</dt><dd>ELYSIUM 99901</dd></div><div><dt>STAKE</dt><dd>HYPE</dd></div><div><dt>FEE</dt><dd>2% OF LOSING POOL</dd></div><div><dt>CUSTODY</dt><dd>NON-CUSTODIAL · YOU CLAIM</dd></div><div><dt>CODE</dt><dd><a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">OPEN SOURCE ↗</a></dd></div><div><dt>CONTRACT</dt><dd id="bookAddr">NOT DEPLOYED YET</dd></div></dl>
-</div></section>
-</main>
-<footer class="shell" data-site></footer>
+<li class="card rv"><span class="n">01</span><em>Every round</em><h3>Listed by the clock</h3><p>The keeper opens each round on schedule. The strike is the round number nearest the HL mark at the open. No one picks it.</p></li>
+<li class="card rv"><span class="n">02</span><em>Native HYPE</em><h3>Pick a side</h3><p>YES and NO share one pool per market, so the odds you see are the live crowd. Before anyone stakes, fair odds come from Hyperliquid realised volatility.</p></li>
+<li class="card rv"><span class="n">03</span><em>At the bell</em><h3>Settled on-chain</h3><p>The keeper posts the Hyperliquid mark to the contract on Elysium. YES if strictly above, NO otherwise.</p></li>
+<li class="card rv"><span class="n">04</span><em>Pro rata</em><h3>Claim</h3><p>Winners split the losing pool minus 2%. Claim from the markets page whenever you want.</p></li>
+</ol></section>
 
+<section class="sec wrap" id="faq"><h2 class="h2 rv">Questions before you stake.</h2>
+<div class="faq">
+<details class="card rv" open><summary>Where does the settlement price come from?</summary><p>The Hyperliquid mark price (HyperCore perps, and HIP-3 xyz perps for stocks), read at the bell by the keeper and posted on Elysium. Each settled round lists strike, open and settle prices on the record.</p></details>
+<details class="card rv"><summary>What if nobody takes the other side?</summary><p>A one-sided market settles as void and every stake is refunded, without fee.</p></details>
+<details class="card rv"><summary>What if the keeper stops?</summary><p>Any market not settled 24 hours after its close can be voided by anyone, and every stake becomes claimable again.</p></details>
+<details class="card rv"><summary>What does it cost?</summary><p>2% of the losing pool on markets that resolve. Nothing on refunds.</p></details>
+<details class="card rv"><summary>Is the code public?</summary><p>Yes: contract, keeper and site are on <a href="https://github.com/bigrceo/hunch" target="_blank" rel="noopener">GitHub</a>.</p></details>
+</div></section>
+
+<section class="wrap cta-band rv"><div class="card cta-card"><div class="glow" aria-hidden="true"></div><h2 class="h2">Pick a side.</h2><a class="btn" href="/markets">Open markets <i aria-hidden="true">→</i></a></div></section>
+</main>
+<footer data-site></footer>
 <dialog id="slip"><form method="dialog" class="slip">
-<p class="eyebrow" id="slipKind">TICKET</p><h3 id="slipQ"></h3>
+<h3 id="slipQ"></h3>
 <div class="slip-side"><button type="button" data-side="yes">YES</button><button type="button" data-side="no">NO</button></div>
 <label>Stake (HYPE)<input id="slipAmt" type="number" min="0.01" step="0.01" value="1" inputmode="decimal"></label>
 <div class="presets"><button type="button" data-a="0.1">0.1</button><button type="button" data-a="1">1</button><button type="button" data-a="5">5</button><button type="button" data-a="25">25</button></div>
@@ -57,4 +72,5 @@
 <div class="slip-act"><button value="cancel" class="ghost">CLOSE</button><button type="button" id="slipGo" class="go">PLACE</button></div>
 </form></dialog>
 <script src="/brand.js"></script><script type="module" src="/app.js"></script>
+<script src="/reveal.js"></script>
 </body></html>

@@ -1,5 +1,6 @@
 import { LABEL, fairYes, multiple, fmtPx } from "/schedule.js";
-const $ = (s) => document.querySelector(s);
+const NIL = document.createElement("div"); NIL.appendChild(document.createTextNode(""));
+const $ = (s) => document.querySelector(s) || NIL;
 const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
 let S = null, HIST = [], filter = "all", shown = 30, user = null, viem = null, heroIdx = 0;
 const ABI = [
@@ -50,7 +51,7 @@ function renderBook(id, r) {
 
 function hero() {
   const r = S.rounds.find((x) => x.kind === "flash") || S.rounds.find((x) => x.kind === "hourly"); if (!r) return;
-  $("#heroEyebrow").firstChild.textContent = (r.kind === "flash" ? "5-MINUTE ROUND" : "HOURLY ROUND") + " · CLOSES ";
+  $("#heroEyebrow").firstChild.textContent = r.kind === "flash" ? "Next bell at " : "This hour closes at ";
   const all = r.markets.map((m) => enrich(r, m));
   const x = all[heroIdx % all.length];
   $("#heroQ").innerHTML = `Will ${LABEL(x.asset)} close above <em>${fmtPx(x.strike)}</em>?`;
@@ -76,7 +77,14 @@ function renderRecord() {
   const mb = $("#more"); if (mb) mb.onclick = () => { shown += 30; renderRecord(); };
 }
 
-function proof() { if ((S.flashDone || []).length) return;
+function stats() {
+  const fd = S.flashDone || [], bells = HIST.reduce((a, r) => a + r.markets.length, 0) + fd.reduce((a, r) => a + r.markets.length, 0);
+  $("#stMarkets").textContent = S.rounds.reduce((a, r) => a + r.markets.length, 0);
+  $("#stBells").textContent = bells.toLocaleString("en-US");
+  const fr = S.rounds.find((r) => r.kind === "flash"); $("#stNext").textContent = fr ? utc(fr.close) + " UTC" : "—";
+  const l = fd[0]; if (l) $("#stLast").innerHTML = l.markets.map((m) => `${LABEL(m.asset)} <b class="${m.outcome === "YES" ? "up" : "down"}">${m.outcome}</b>`).join(" · ");
+}
+function proof() { stats(); if ((S.flashDone || []).length) return;
   const n = S.rounds.reduce((a, r) => a + r.markets.length, 0);
   const hrs = HIST.filter((r) => r.kind === "hourly").length;
   $("#proof").innerHTML = `<b>${n}</b> markets open now · <b>${hrs}</b> hourly rounds on the record · marks live from Hyperliquid`;
