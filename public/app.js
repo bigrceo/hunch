@@ -36,7 +36,7 @@ function rowHtml(x) {
 <div class="q">Close above <b>${fmtPx(x.strike)}</b> at ${utc(x.r.close)}${x.r.kind === "daily" ? " UTC " + day(x.r.close) : ""}?</div>
 <div class="dist">${x.lv.mark ? fmtPx(x.lv.mark) : "—"}<br><span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${d.toFixed(2)}% vs strike</span></div>
 <div class="odds"><div class="ol"><span class="up">${pct(x.yesP)}</span><span>${x.crowd !== null ? "CROWD" : "HL FAIR"}</span><span class="down">${pct(1 - x.yesP)}</span></div><div class="ob"><i style="width:${x.yesP * 100}%"></i></div></div>
-<div class="pool">${x.pool ? `Pool <b>${hype(x.tot)}</b>` : "Pool opens at launch"}</div>${acts}</div>`;
+<div class="pool">${x.pool ? `Pool <b>${hype(x.tot)}</b>` : "Pool —"}</div>${acts}</div>`;
 }
 
 function renderBook(id, r) {
@@ -87,7 +87,10 @@ async function load() {
     const r = await fetch("/api/state"); const d = await r.json();
     if (d.error) throw 0;
     S = d;
-    if (S.book) $("#bookAddr").textContent = S.book.slice(0, 8) + "…" + S.book.slice(-6);
+    if (S.book) { const u = "https://elysiumscan.xyz/address/" + S.book, t = S.book.slice(0, 8) + "…" + S.book.slice(-6);
+      $("#bookAddr").innerHTML = `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`; $("#trustBook").innerHTML = ` · <a href="${u}" target="_blank" rel="noopener">Verified contract ↗</a>`; }
+    if (window.BRAND.ca) $("#trustCa").innerHTML = ` · CA <a href="https://dexscreener.com/elysium/${window.BRAND.ca}" target="_blank" rel="noopener">${window.BRAND.ca.slice(0, 6)}…${window.BRAND.ca.slice(-4)} ↗</a>`;
+    $("#mcount").textContent = S.rounds.reduce((a, r) => a + r.markets.length, 0);
     paint();
   } catch { setTimeout(load, 4000); return; }
 }
@@ -135,7 +138,7 @@ function slip() {
   $("#slipLock").textContent = `${utc(T.r.lock)} UTC (${cd(T.r.lock - Date.now())})`;
   const ready = S.book && T.m.id !== undefined;
   $("#slipGo").disabled = !ready || a < 0.01;
-  $("#slipGo").textContent = !ready ? "BOOK OPENS AT LAUNCH" : user ? `PLACE ${T.side.toUpperCase()}` : "CONNECT & PLACE";
+  $("#slipGo").textContent = !ready ? "STAKING NOT OPEN YET" : user ? `PLACE ${T.side.toUpperCase()}` : "CONNECT & PLACE";
 }
 async function lib() { return viem ||= await import("https://esm.sh/viem@2.21.54"); }
 async function connect() {
