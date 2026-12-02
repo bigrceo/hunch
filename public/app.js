@@ -100,6 +100,7 @@ async function load() {
     if (window.BRAND.ca) $("#trustCa").innerHTML = ` · CA <a href="https://dexscreener.com/elysium/${window.BRAND.ca}" target="_blank" rel="noopener">${window.BRAND.ca.slice(0, 6)}…${window.BRAND.ca.slice(-4)} ↗</a>`;
     $("#mcount").textContent = S.rounds.reduce((a, r) => a + r.markets.length, 0);
     paint();
+    if (S.book) onchain().then(paint).catch(() => {});
   } catch { setTimeout(load, 4000); return; }
 }
 async function loadHist() { try { HIST = await (await fetch("/api/history")).json(); renderRecord(); if (S) proof(); } catch { setTimeout(loadHist, 5000); } }
@@ -259,3 +260,26 @@ async function detail() {
   $("#mdPast").innerHTML = past.map(({ h, mm }) => `<div><span>${utc(h.close)} UTC</span><span>above ${fmtPx(mm.strike)}</span><span>${fmtPx(mm.settlePx)}</span><b class="out ${mm.outcome}">${mm.outcome}</b></div>`).join("") || "<p>No settled round yet.</p>";
 }
 setInterval(detail, 10e3); setTimeout(detail, 1500);
+
+/* ---------- on-chain pools, read from the browser (the keeper lists from GitHub Actions) ---------- */
+const OC = new Map(); let ocScanned = 0;
+const MK_ABI = [{ type: "function", name: "count", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "markets", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bytes32" }, { type: "uint128" }, { type: "uint64" }, { type: "uint64" }, { type: "uint128" }, { type: "uint128" }, { type: "uint128" }, { type: "uint8" }] }];
+async function onchain() {
+  const v = await lib(), pub = v.createPublicClient({ chain: CHAIN, transport: v.http() });
+  const n = Number(await pub.readContract({ address: S.book, abi: MK_ABI, functionName: "count" }));
+  const want = new Set();
+  for (const r of S.rounds) for (const m of r.markets) want.add(`${m.asset}|${BigInt(Math.round(m.strike * 1e8))}|${Math.round(r.close / 1e3)}`);
+  const from = Math.max(ocScanned, n - 60), ids = [];
+  for (let i = from; i < n; i++) ids.push(i);
+  for (const [, e] of OC) if (want.has(e.tag)) ids.push(e.id);
+  const rows = await Promise.all([...new Set(ids)].map(async (i) => [i, await pub.readContract({ address: S.book, abi: MK_ABI, functionName: "markets", args: [BigInt(i)] })]));
+  for (const [i, m] of rows) {
+    const tag = `${v.hexToString(m[0], { size: 32 }).replace(/\0+$/, "")}|${m[1]}|${m[3]}`;
+    OC.set(i, { id: i, tag });
+    S.pools[i] = { yes: Number(m[4]) / 1e18, no: Number(m[5]) / 1e18, state: m[7] };
+  }
+  ocScanned = n;
+  const byTag = new Map([...OC.values()].map((e) => [e.tag, e.id]));
+  for (const r of S.rounds) for (const m of r.markets) { const id = byTag.get(`${m.asset}|${BigInt(Math.round(m.strike * 1e8))}|${Math.round(r.close / 1e3)}`); if (id !== undefined) m.id = id; }
+}

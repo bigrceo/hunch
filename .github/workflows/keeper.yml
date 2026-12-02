@@ -1,0 +1,21 @@
+# HUNCH keeper: lists each round on HunchBook when it opens and settles it at the bell.
+# Runs ~6h per job, restarted every 6 hours. Each loop also ticks the worker (/api/state).
+name: keeper
+on:
+  schedule: [{ cron: "0 */6 * * *" }]
+  workflow_dispatch: {}
+concurrency: { group: keeper, cancel-in-progress: true }
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --omit=dev
+      - run: node scripts/keeper.mjs 355
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+          BOOK: "0xED5d74e5BD09bbAd318aC685452466d90e17086f"
+          HUNCH_URL: https://hunch-ely.qubit-web.workers.dev
