@@ -217,7 +217,15 @@ export default {
     }
     if (url.pathname === "/api/history") return json(await kvGet(env, "hist", []), 20);
     if (url.pathname === "/api/round") return json(await kvGet(env, "round:" + url.searchParams.get("key"), null), 20);
-    return env.ASSETS.fetch(req);
+    // HTML pages: inline the cached market state so the board paints on first render, no loading state
+    const page = await env.ASSETS.fetch(req);
+    if (!(page.headers.get("content-type") || "").includes("text/html")) return page;
+    const cache = caches.default, key = new Request(url.origin + "/api/state");
+    let st = await cache.match(key);
+    if (!st) { try { st = json(await state(env), 5); ctx.waitUntil(cache.put(key, st.clone())); } catch { return page; } }
+    const body = (await page.text()).replace("</head>", `<script>window.__STATE=${(await st.text()).replace(/</g, "\\u003c")}</script></head>`);
+    ctx.waitUntil(tick(env));
+    return new Response(body, { status: page.status, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
   },
   async scheduled(evt, env, ctx) { ctx.waitUntil(keeper(env).then((l) => l.length && console.log(l.join(" | ")))); },
 };

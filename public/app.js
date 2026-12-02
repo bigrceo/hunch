@@ -92,7 +92,8 @@ function proof() { stats(); if ((S.flashDone || []).length) return;
 
 async function load() {
   try {
-    const r = await fetch("/api/state"); const d = await r.json();
+    let d = window.__STATE; window.__STATE = null;
+    if (!d) { const r = await fetch("/api/state"); d = await r.json(); }
     if (d.error) throw 0;
     S = d;
     if (S.book) { const u = "https://elysium.kinetiq.xyz/address/" + S.book, t = S.book.slice(0, 8) + "…" + S.book.slice(-6);
@@ -138,7 +139,10 @@ async function board() {
   const rs = S.rounds.filter((x) => boardKind === "all" || x.kind === boardKind).sort((a, b) => order[a.kind] - order[b.kind]);
   if (!rs.length) { box.innerHTML = `<p class="empty">This round opens on the next tick of the keeper.</p>`; return; }
   const rows = rs.flatMap((r) => r.markets.map((m) => enrich(r, m)));
-  const sp = await Promise.all(rows.map((x) => spark(x.asset, x.r.kind)));
+  // paint now with whatever sparklines are cached; fetch the missing ones after, then repaint once
+  const sp = rows.map((x) => SPARK[x.asset + x.r.kind]?.pts || []);
+  const missing = rows.filter((x, i) => !sp[i].length);
+  if (missing.length && !board.busy) { board.busy = true; Promise.all(missing.map((x) => spark(x.asset, x.r.kind))).then(() => { board.busy = false; board(); }); }
   box.innerHTML = rows.map((x, i) => { const r = x.r; const href = `/market?k=${encodeURIComponent(r.key)}&a=${encodeURIComponent(x.asset)}&s=${x.strike}`;
     return `<article class="mcard"><a class="mc-top" href="${href}"><span class="mc-ic">${ICON(x.asset)}</span><h3>Will ${LABEL(x.asset)} close above ${fmtPx(x.strike)} at ${utc(r.close)} UTC?</h3>
 <span class="mc-p"><b>${pct(x.yesP)}</b><small>chance</small></span></a>

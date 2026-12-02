@@ -3,4 +3,4 @@
   "routes": [{ "pattern": "hunchhl.xyz", "custom_domain": true }, { "pattern": "www.hunchhl.xyz", "custom_domain": true }],
   "kv_namespaces": [{ "binding": "KV", "id": "bd8d38f6706f4848813223541b4c0539" }],
   "vars": { "BOOK": "0xED5d74e5BD09bbAd318aC685452466d90e17086f" },
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] } }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true } }
